@@ -28,11 +28,12 @@ oc patch configs.imageregistry.operator.openshift.io/cluster --patch '{"spec":{"
 
 printf "$HIGHLIGHT_ON> Build Docker image with the JMS apps jar $HIGHLIGHT_OFF\n"
 image_registry_route="$(oc get routes -n openshift-image-registry -o custom-columns=:.spec.host --no-headers)"
-docker login "$image_registry_route" -u oc -p "$(oc whoami -t)"
-docker build --platform linux/amd64 -t "$image_registry_route"/uniform-cluster/jmstestapps:3 .
+podman login "$image_registry_route" -u oc -p "$(oc whoami -t)"
+podman build --platform linux/amd64 -t "$image_registry_route"/uniform-cluster/jmstestapps:3 .
 
 printf "$HIGHLIGHT_ON> Push JMS Docker image to the OpenShift Image Registry $HIGHLIGHT_OFF\n"
-docker push "$image_registry_route"/uniform-cluster/jmstestapps:3
+podman  push "$image_registry_route"/uniform-cluster/jmstestapps:3
+
 
 printf "$HIGHLIGHT_ON> Storing JMS test applications certificates in OpenShift $HIGHLIGHT_OFF\n"
 oc create secret generic jms-client-truststore \

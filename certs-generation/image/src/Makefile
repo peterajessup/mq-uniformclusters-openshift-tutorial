@@ -58,13 +58,11 @@ ${PREFIX}-ca.jks: ${PREFIX}-ca.crt
 		-sha256 \
 		-key $< \
 		-subj "/C=${COUNTRY}/ST=${STATE}/L=${LOCALITY}/O=${ORGANISATION}/OU=${ORGANISATION_UNIT}/CN=${COMMON_NAME}" \
-		-sha256 \
 		-out $@
 
 %.crt: %.csr ${PREFIX}-ca.crt ${PREFIX}-ca.key
 	openssl x509 \
 		-req \
-		-sha256 \
 		-in $< \
 		-extfile /src/san.ext \
 		-CA ${PREFIX}-ca.crt \

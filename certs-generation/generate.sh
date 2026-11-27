@@ -27,17 +27,21 @@ export STATE=Hampshire
 #  (this is more convenient than asking you to install all the
 #   dependencies you will need on your development machine)
 
-docker build --platform linux/amd64 -t cert-generator image
+podman build -t cert-generator image
 
 # prepare folder where certs will be made available on the host
+rm -rf "$(pwd)/certs"
 mkdir -p "$(pwd)/certs"
 
 # run the certificate generator
-docker run \
-  -v "$(pwd)/certs:/certs" \
+#  The certs are copied out of the container with "cp" rather than by
+#  mounting a host folder into it. On macOS, podman's VM can be denied
+#  access to folders such as ~/Documents ("statfs ... operation not
+#  permitted"), which breaks bind mounts but not "cp".
+podman rm -f cert-generator-run > /dev/null 2>&1 || true
+podman create \
+  --name cert-generator-run \
   -w /certs \
-  --rm \
-  --platform linux/amd64 \
   -e PREFIX=${PREFIX} \
   -e COMMON_NAME=${COMMON_NAME} \
   -e SAN_DNS=${SAN_DNS} \
@@ -46,19 +50,14 @@ docker run \
   -e LOCALITY=${LOCALITY} \
   -e STATE=${STATE} \
   cert-generator \
-  make -f /src/Makefile
+  sh -c 'make -f /src/Makefile && openssl x509 -in ${PREFIX}-mq-server.crt -text -noout' \
+  > /dev/null
 
+# if the generator fails, make sure the container is still cleaned up
+trap 'podman rm -f cert-generator-run > /dev/null 2>&1 || true' EXIT
 
-docker run \
-  -v "$(pwd)/certs:/certs" \
-  -w /certs \
-  --rm \
-  --platform linux/amd64 \
-  cert-generator \
-  openssl x509 \
-  -in ${PREFIX}-mq-server.crt \
-  -text \
-  -noout
+podman start --attach cert-generator-run
+podman cp cert-generator-run:/certs/. "$(pwd)/certs"
 
 
 echo "----------------------------------------------------------------------"
